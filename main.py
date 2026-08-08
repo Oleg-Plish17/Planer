@@ -237,8 +237,64 @@ class TaskManager:
 
 
 # ==========================================
-# 5. CLI ІНТЕРФЕЙС (argparse)
+# 5. ІНТЕРАКТИВНЕ МЕНЮ ТА CLI ІНТЕРФЕЙС
 # ==========================================
+def interactive_menu(manager: TaskManager):
+    """Інтерактивне меню для роботи з програмою без аргументів командного рядка."""
+    while True:
+        print(f"\n{ConsoleUI.BOLD}{ConsoleUI.CYAN}--- 📋 МЕНЮ ПЛАНУВАЛЬНИКА ---{ConsoleUI.ENDC}")
+        print("1. 📅 Переглянути розклад справ")
+        print("2. ➕ Додати нову справу")
+        print("3. ✅ Позначити справу виконаною")
+        print("4. ❌ Видалити справу")
+        print("0. 🚪 Вийти з програми")
+        print("-" * 30)
+
+        choice = input("Обери дію (0-4): ").strip()
+
+        if choice == "1":
+            date_input = input("Вкажи дату (YYYY-MM-DD) або натисни Enter для сьогодні: ").strip()
+            manager.list_tasks(date_str=date_input if date_input else None)
+
+        elif choice == "2":
+            try:
+                title = input("Назва справи: ").strip()
+                if not title:
+                    ConsoleUI.print_error("Назва справи не може бути порожньою!")
+                    continue
+                
+                start_time = input("Час початку (HH:MM, напр. 14:30): ").strip()
+                duration = int(input("Тривалість у хвилинах (напр. 45): "))
+                date_input = input("Дата (YYYY-MM-DD) або Enter для сьогодні: ").strip()
+
+                manager.add_task(
+                    title=title,
+                    start_time=start_time,
+                    duration=duration,
+                    date_str=date_input if date_input else None
+                )
+            except ValueError as ve:
+                ConsoleUI.print_error(str(ve))
+            except Exception as e:
+                ConsoleUI.print_error(f"Помилка вводу: {e}")
+
+        elif choice == "3":
+            task_id = input("Введіть ID справи для позначення виконаною: ").strip()
+            if task_id:
+                manager.mark_done(task_id)
+
+        elif choice == "4":
+            task_id = input("Введіть ID справи для видалення: ").strip()
+            if task_id:
+                manager.delete_task(task_id)
+
+        elif choice == "0":
+            print("Бувай! Успішного та продуктивного дня! 👋")
+            break
+        else:
+            ConsoleUI.print_error("Некоректний вибір, спробуй ще раз (0-4).")
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="CLI Планувальник справ",
@@ -271,7 +327,10 @@ def main():
     manager = TaskManager(storage)
 
     try:
-        if args.command == "add":
+        # Якщо команди не передано (просто 'python main.py') — запускаємо інтерактивне меню
+        if args.command is None:
+            interactive_menu(manager)
+        elif args.command == "add":
             manager.add_task(
                 title=args.title, 
                 start_time=args.start, 
@@ -284,8 +343,6 @@ def main():
             manager.mark_done(task_id=args.id)
         elif args.command == "delete":
             manager.delete_task(task_id=args.id)
-        else:
-            parser.print_help()
     except ValueError as ve:
         ConsoleUI.print_error(str(ve))
     except Exception as e:
